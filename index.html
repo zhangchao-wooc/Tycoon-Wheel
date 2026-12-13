@@ -94,16 +94,18 @@
       font-size: 16px;
       font-weight: 600;
     }
-    output {
-      display: grid;
-      place-items: center;
+    #result {
+      display: flex;
+      align-items: center;
+      justify-content: center;
       width: 58px;
       height: 54px;
       border: 1px solid #b79753;
       border-radius: 6px;
       background: #102a21;
       color: #ffe8a9;
-      font-family: Georgia, serif;
+      font-family: Arial, sans-serif;
+      font-variant-numeric: lining-nums tabular-nums;
       font-size: 33px;
       font-weight: 700;
       line-height: 1;
@@ -114,7 +116,20 @@
       45% { transform: scale(1.1); background: #594323; box-shadow: 0 0 20px #fee1a060; }
       to { transform: scale(1); box-shadow: 0 0 8px #fee1a025; }
     }
-    #spin { width: min(100%, 240px); }
+    .actions {
+      --settings-width: 48px;
+      width: min(100%, 352px);
+      display: grid;
+      grid-template-columns: var(--settings-width) minmax(0, 1fr) var(--settings-width);
+      align-items: stretch;
+      column-gap: 8px;
+    }
+    #spin {
+      grid-column: 2;
+      width: min(100%, 240px);
+      justify-self: center;
+    }
+    #settings-button { grid-column: 3; width: 100%; }
     button {
       min-height: 54px;
       border: 1px solid #f9e5a7;
@@ -135,20 +150,56 @@
     }
     button:focus-visible { outline: 3px solid #fff8d4; outline-offset: 5px; }
     button:disabled { cursor: default; opacity: .72; }
-    #sound {
-      position: fixed;
-      z-index: 1;
-      top: max(16px, calc(env(safe-area-inset-top) + 8px));
-      right: max(16px, calc(env(safe-area-inset-right) + 8px));
+    .tool-button {
+      display: grid;
+      place-items: center;
       width: 48px;
+      min-height: 44px;
+      padding: 0;
       background: #183c2e;
       color: #ffe8a9;
       border-color: #b79753;
       box-shadow: none;
       font-size: 24px;
+      line-height: 1;
     }
-    #sound:hover { background: #265441; }
-    #sound[aria-pressed="false"] span { text-decoration: line-through; opacity: .65; }
+    .tool-button:not(:disabled):hover { background: #265441; }
+    dialog {
+      width: min(calc(100% - 32px), 390px);
+      max-height: calc(100dvh - 32px);
+      padding: 16px;
+      border: 1px solid #b79753;
+      border-radius: 8px;
+      background: #122e24;
+      color: #fff3cf;
+      box-shadow: 0 12px 32px #071611ad;
+    }
+    dialog::backdrop { background: #06130eb3; }
+    .dialog-header, .duration-row, .sound-row, .history-list li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .dialog-header { margin-bottom: 14px; }
+    .dialog-header h2 { margin: 0; font-size: 21px; color: #ffe5a5; }
+    .duration-value { font-variant-numeric: tabular-nums; }
+    #duration { display: block; width: 100%; margin: 10px 0 0; accent-color: #e8b953; }
+    .sound-row { min-height: 44px; margin-top: 6px; cursor: pointer; }
+    #sound { width: 20px; height: 20px; margin: 0 2px 0 0; accent-color: #e8b953; cursor: pointer; }
+    .history-section { border-top: 1px solid #ddbc7160; margin-top: 8px; padding-top: 12px; }
+    .history-section h3 { margin: 0 0 8px; font-size: 16px; color: #ffe5a5; }
+    .history-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      max-height: min(36dvh, 280px);
+      overflow-y: auto;
+    }
+    .history-list li { border-top: 1px solid #ddbc7138; padding: 8px 0; }
+    .history-list strong { color: #ffe5a5; font: 700 21px Arial, sans-serif; }
+    .history-list time, .dialog-note { color: #e3cd98; font-size: 14px; }
+    .dialog-note { margin: 10px 0 0; }
     .error { margin: 0; color: #ffdfb7; }
     @media (min-aspect-ratio: 4/3) and (min-width: 420px) {
       main {
@@ -160,14 +211,15 @@
     }
     @media (max-width: 480px), (max-height: 500px) {
       h1 { font-size: 32px; }
-      output { width: 52px; height: 46px; font-size: 29px; }
+      #result { width: 52px; height: 46px; font-size: 29px; }
       button { min-height: 46px; font-size: 17px; }
-      #sound { width: 44px; }
+      .actions { --settings-width: 44px; }
+      .tool-button { width: 44px; min-height: 44px; font-size: 24px; }
     }
     @media (max-height: 300px) {
       h1 { font-size: 24px; }
-      output { height: 36px; font-size: 24px; }
-      button { min-height: 38px; }
+      #result { height: 36px; font-size: 24px; }
+      #spin { min-height: 38px; }
     }
     @media (max-width: 319px) {
       h1 { font-size: 26px; }
@@ -180,7 +232,6 @@
 <body>
   <main>
     <h1>大富翁转盘</h1>
-    <button id="sound" type="button" aria-label="音效" title="音效" aria-pressed="true"><span aria-hidden="true">♪</span></button>
     <div class="wheel-slot">
       <div class="stage" role="img" aria-label="金色大富翁转盘，右上方有固定指针，内盘有 1 到 12 号">
         <canvas id="shell" width="780" height="780"></canvas>
@@ -190,16 +241,51 @@
     </div>
     <div class="controls">
       <div class="result"><label for="result">转盘结果</label><output id="result" aria-live="polite">—</output></div>
-      <button id="spin" type="button" disabled>转动转盘</button>
+      <div class="actions">
+        <button id="spin" type="button" disabled>转动转盘</button>
+        <button id="settings-button" class="tool-button" type="button" aria-label="设置与记录" title="设置与记录" aria-haspopup="dialog"><span aria-hidden="true">⚙︎</span></button>
+      </div>
       <p class="error" id="error" hidden>转盘图片加载失败，请重新打开网页。</p>
     </div>
   </main>
+  <dialog id="settings" aria-labelledby="settings-title">
+    <div class="dialog-header">
+      <h2 id="settings-title">设置与记录</h2>
+      <form method="dialog"><button class="tool-button" aria-label="关闭面板" title="关闭">×</button></form>
+    </div>
+    <div class="duration-row">
+      <label for="duration">转动时长</label>
+      <span class="duration-value" id="duration-value">4.7 秒</span>
+    </div>
+    <input id="duration" type="range" min="1" max="10" step="0.1" value="4.7" aria-valuetext="4.7 秒">
+    <p class="dialog-note" id="settings-storage-note" hidden>浏览器无法保存设置，本次打开期间仍可使用。</p>
+    <label class="sound-row" for="sound">
+      音效
+      <input id="sound" type="checkbox" checked>
+    </label>
+    <section class="history-section" aria-labelledby="history-title">
+      <h3 id="history-title">历史记录</h3>
+      <p class="dialog-note" id="history-empty">还没有转动记录。</p>
+      <ul class="history-list" id="history-list"></ul>
+      <p class="dialog-note" id="history-storage-note" hidden>浏览器无法保存记录，关闭页面后本次记录会丢失。</p>
+    </section>
+  </dialog>
   <script>
     const button = document.querySelector('#spin');
     const result = document.querySelector('#result');
     const rotor = document.querySelector('#rotor');
     const pointer = document.querySelector('.pointer');
-    const soundButton = document.querySelector('#sound');
+    const soundInput = document.querySelector('#sound');
+    const settingsDialog = document.querySelector('#settings');
+    const durationInput = document.querySelector('#duration');
+    const durationValue = document.querySelector('#duration-value');
+    const settingsStorageNote = document.querySelector('#settings-storage-note');
+    const historyList = document.querySelector('#history-list');
+    const historyEmpty = document.querySelector('#history-empty');
+    const historyStorageNote = document.querySelector('#history-storage-note');
+    const durationKey = 'tycoon-wheel.duration';
+    const historyKey = 'tycoon-wheel.history';
+    const dateFormat = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'short', timeStyle: 'medium' });
     const shellContext = document.querySelector('#shell').getContext('2d');
     const rotorContext = rotor.getContext('2d');
     const photo = new Image();
@@ -211,12 +297,87 @@
     // Angles measured at the center of each printed number, clockwise from the top.
     const numberAngles = [-5, -33, -62, -93, -122, -151, 176, 146, 115, 84, 55, 27];
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    let records = [];
+    let historySaved = true;
     let angle = 0;
-    let soundEnabled = true;
+    let soundEnabled = soundInput.checked;
     let audio;
     let audioGain;
     let tickBuffer;
     let lastTick = -Infinity;
+
+    function readRecords() {
+      if (!historySaved) return;
+      try {
+        const saved = JSON.parse(localStorage.getItem(historyKey));
+        records = Array.isArray(saved) ? saved.filter(entry =>
+          Number.isInteger(entry?.number) && entry.number >= 1 && entry.number <= 12 &&
+          typeof entry.time === 'number' && Number.isFinite(new Date(entry.time).getTime())
+        ) : [];
+      } catch {
+        historySaved = false;
+      }
+    }
+
+    function renderHistory() {
+      const fragment = document.createDocumentFragment();
+      for (let i = records.length - 1; i >= 0; i--) {
+        const record = records[i];
+        const row = document.createElement('li');
+        const number = document.createElement('strong');
+        const time = document.createElement('time');
+        const date = new Date(record.time);
+        number.textContent = record.number;
+        time.dateTime = date.toISOString();
+        time.textContent = dateFormat.format(date);
+        row.append(number, time);
+        fragment.append(row);
+      }
+      historyList.replaceChildren(fragment);
+      historyEmpty.hidden = records.length > 0;
+      historyStorageNote.hidden = historySaved;
+    }
+
+    function recordResult(number) {
+      readRecords();
+      records.push({ number, time: Date.now() });
+      try {
+        localStorage.setItem(historyKey, JSON.stringify(records));
+        historySaved = true;
+      } catch {
+        historySaved = false;
+      }
+      if (settingsDialog.open) renderHistory();
+    }
+
+    function updateDurationLabel() {
+      const label = Number(durationInput.value) + ' 秒';
+      durationValue.textContent = label;
+      durationInput.setAttribute('aria-valuetext', label);
+    }
+
+    try {
+      const saved = Number(localStorage.getItem(durationKey));
+      if (saved >= 1 && saved <= 10) durationInput.value = String(saved);
+    } catch {
+      settingsStorageNote.hidden = false;
+    }
+    updateDurationLabel();
+
+    durationInput.addEventListener('input', () => {
+      updateDurationLabel();
+      try {
+        localStorage.setItem(durationKey, durationInput.value);
+        settingsStorageNote.hidden = true;
+      } catch {
+        settingsStorageNote.hidden = false;
+      }
+    });
+    document.querySelector('#settings-button').addEventListener('click', () => {
+      readRecords();
+      renderHistory();
+      settingsDialog.showModal();
+    });
 
     function drawShell() {
       const ctx = shellContext;
@@ -349,7 +510,9 @@
 
       const numberIndex = Math.floor(Math.random() * numberAngles.length);
       const stopAngle = normalize(pointerAngle - numberAngles[numberIndex]);
-      const distance = 360 * 5 + normalize(stopAngle - angle);
+      const duration = Math.round(Number(durationInput.value) * 1000);
+      const turns = Math.min(5, Math.round(duration / 900));
+      const distance = 360 * turns + normalize(stopAngle - angle);
       if (soundEnabled) {
         try { prepareAudio(); } catch {}
       }
@@ -366,6 +529,7 @@
         result.classList.add('landed');
         button.textContent = '再转一次';
         button.disabled = false;
+        recordResult(numberIndex + 1);
       }
 
       if (reducedMotion.matches) {
@@ -373,7 +537,6 @@
         return;
       }
 
-      const duration = 4700;
       const crossings = [];
       for (const numberAngle of numberAngles) {
         let offset = normalize(pointerAngle - numberAngle - angle) || 360;
@@ -408,9 +571,8 @@
     }
 
     button.addEventListener('click', spin);
-    soundButton.addEventListener('click', () => {
-      soundEnabled = !soundEnabled;
-      soundButton.setAttribute('aria-pressed', String(soundEnabled));
+    soundInput.addEventListener('change', () => {
+      soundEnabled = soundInput.checked;
       if (audioGain) audioGain.gain.value = Number(soundEnabled);
       if (soundEnabled) {
         try { prepareAudio(); } catch {}
